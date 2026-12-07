@@ -123,6 +123,10 @@ def run_base(cfg: dict, P: Params, out: Path, n_jobs: int) -> pd.DataFrame:
     scen = cfg.get("scenarios", ["S0", "S1", "S2"])
     n_veh, R = resolve_n_vehicles(P)
     print(f"DRT の台数 n = ceil(R / {P.get('drt.drt_requests_per_vehicle')}) = {n_veh}（R = {R:.1f} 件/日）")
+    if (out / "run_summary.csv").exists():  # --resume：本体の実行は済んでいる
+        summary = pd.read_csv(out / "run_summary.csv")
+        agents_diff = pd.read_parquet(out / "agent_differences.parquet")
+        return _finish_base(cfg, P, out, n_jobs, n_veh, summary, agents_diff)
     res = Parallel(n_jobs=n_jobs)(delayed(_run_seed)(P, cfg["name"], s, scen, n_veh,
                                                      out if cfg.get("save_parquet", True) else None, True)
                                   for s in seeds)
@@ -131,7 +135,12 @@ def run_base(cfg: dict, P: Params, out: Path, n_jobs: int) -> pd.DataFrame:
     summary.to_csv(out / "run_summary.csv", index=False)
     agents_diff.to_parquet(out / "agent_differences.parquet")
     (out / "vehicles.txt").write_text(f"n_vehicles={n_veh}\nR={R}\n", encoding="utf-8")
+    return _finish_base(cfg, P, out, n_jobs, n_veh, summary, agents_diff)
 
+
+def _finish_base(cfg: dict, P: Params, out: Path, n_jobs: int, n_veh: int, summary: pd.DataFrame,
+                 agents_diff: pd.DataFrame) -> pd.DataFrame:
+    """台数を変えた実行と図（本体の実行のあと）。"""
     fleet = None
     if cfg.get("fleet_sweep"):
         fleet = run_fleet(cfg, P, n_veh, n_jobs)
@@ -254,14 +263,21 @@ def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description="実験の実行")
     ap.add_argument("config")
     ap.add_argument("--jobs", type=int, default=-1)
+    ap.add_argument("--resume", default=None, help="途中で止まった基本実験の出力フォルダ（本体の実行を省き、台数の実行と図だけ行う）")
     a = ap.parse_args(argv)
     cfg = yaml.safe_load(Path(a.config).read_text(encoding="utf-8"))
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         P = Params.load(overrides=cfg.get("overrides"))
-    out = new_output_dir(cfg["name"])
-    P.write_used(out / "params_used.yaml")
-    (out / "experiment.yaml").write_text(Path(a.config).read_text(encoding="utf-8"), encoding="utf-8")
+    if a.resume:
+        out = Path(a.resume)
+        now = yaml.safe_dump(P.to_used_dict(), allow_unicode=True, sort_keys=False)
+        if now != (out / "params_used.yaml").read_text(encoding="utf-8"):
+            raise ValueError("params_used.yaml と今のパラメータが違うため再開できない")
+    else:
+        out = new_output_dir(cfg["name"])
+        P.write_used(out / "params_used.yaml")
+        (out / "experiment.yaml").write_text(Path(a.config).read_text(encoding="utf-8"), encoding="utf-8")
     t0 = time.perf_counter()
     kind = cfg.get("kind", "base")
     if kind == "base":
