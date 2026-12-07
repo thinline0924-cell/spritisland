@@ -107,7 +107,7 @@ def fig3_closed(summary: pd.DataFrame, out_dir: Path) -> list[Path]:
     """summary: run_summary（行＝シナリオ×seed）。列 closed_all, closed_A..D。"""
     setup_style()
     groups = ["all", "A", "B", "C", "D"]
-    labels = ["全体"] + [PERSONA_LABEL[g] for g in "ABCD"]
+    labels = ["全体"] + [PERSONA_LABEL[g].replace(" ", "\n", 1) for g in "ABCD"]
     fig, ax = plt.subplots(figsize=(6.0, 3.0))
     for k, sc in enumerate(["S0", "S1", "S2"]):
         sub = summary[summary["scenario"] == sc]

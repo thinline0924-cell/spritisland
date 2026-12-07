@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>案C 地図型</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#eceae4}
+a{color:#2f5d50}a:hover{color:#1d3b33}
+select{font:inherit;font-size:14px;height:44px;padding:0 32px 0 12px;border:1px solid #b9b6ad;border-radius:22px;background:#fff;color:#22231f}
+</style>
+</helmet>
+<div style="font-family:'Zen Kaku Gothic New',sans-serif;color:#22231f;min-height:100vh;display:flex;flex-direction:column">
+<header style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 24px;background:#22231f;color:#f4f2ec">
+<div style="font-weight:700;font-size:16px;margin-right:auto">仮想の町（master_seed 1）で見る外出の変化</div>
+<label style="display:flex;align-items:center;gap:8px;font-size:13px">色で見るもの
+<select value="{{ metric }}" onChange="{{ onMetric }}"><option value="closed">閉じこもりの割合</option><option value="out">週あたり外出日数</option></select></label>
+<label style="display:flex;align-items:center;gap:8px;font-size:13px">シナリオ
+<select value="{{ sc }}" onChange="{{ onSc }}"><option value="S0">S0 固定路線バス</option><option value="S1">S1 DRT 自宅前</option><option value="S2">S2 DRT 乗降ポイント</option></select></label>
+<button onClick="{{ toggleMenu }}" aria-label="メニュー" style="width:44px;height:44px;border-radius:22px;border:1px solid #6b6a63;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center">
+<svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><path d="M0 1h16M0 6h16M0 11h16" stroke="#f4f2ec" stroke-width="1.5"></path></svg></button>
+</header>
+<sc-if value="{{ menu }}" hint-placeholder-val="{{ false }}">
+<div style="background:#fff;border-bottom:1px solid #b9b6ad;padding:12px 24px;display:flex;flex-wrap:wrap;gap:24px;font-size:14px">
+<a href="Main.dc.html">報告書型で見る</a><a href="Console.dc.html">計器盤型で見る</a><span style="color:#5f5e57">町の作り方：集落 {{ meta.n_settlements }}、幹線 {{ nValleys }} 本、中心部から最遠 {{ rmax }} km</span>
+</div>
+</sc-if>
+<div style="display:flex;flex-wrap:wrap;gap:24px;padding:24px;flex:1">
+<div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:12px">
+<div style="position:relative;width:100%;max-width:760px;aspect-ratio:1/1;margin:0 auto;background:#f7f6f2;border-radius:50%;box-shadow:inset 0 0 0 1px #d4d1c7">
+<sc-for list="{{ spokes }}" as="s" hint-placeholder-count="4"><div style="position:absolute;left:50%;top:50%;width:46%;height:{{ s.h }};background:{{ s.c }};transform-origin:0 50%;transform:rotate({{ s.deg }}deg)"></div></sc-for>
+<sc-for list="{{ dots }}" as="d" hint-placeholder-count="71"><div title="{{ d.tip }}" style="position:absolute;left:{{ d.x }};top:{{ d.y }};width:{{ d.size }};height:{{ d.size }};margin:{{ d.m }};border-radius:50%;background:{{ d.c }};border:1px solid #22231f;opacity:{{ d.o }}"></div></sc-for>
+<div style="position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;background:#22231f;transform:rotate(45deg)"></div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:center;font-size:12px;color:#5f5e57">
+<sc-for list="{{ legend }}" as="l" hint-placeholder-count="4"><span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:50%;background:{{ l.c }};border:1px solid #22231f"></span>{{ l.t }}</span></sc-for>
+<span>点の大きさ＝高齢者の人数　◆＝中心部（役場・診療所・商店）</span>
+</div>
+</div>
+<aside style="flex:1 1 300px;max-width:420px;display:flex;flex-direction:column;gap:12px">
+<div style="font-size:13px;color:#5f5e57">幹線を選ぶ</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px">
+<sc-for list="{{ valleyBtns }}" as="v" hint-placeholder-count="5"><button onClick="{{ v.pick }}" style="height:44px;padding:0 16px;border-radius:22px;border:1px solid #22231f;font:inherit;font-size:14px;cursor:pointer;background:{{ v.bg }};color:{{ v.fg }}">{{ v.label }}</button></sc-for>
+</div>
+<div style="background:#fff;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+<div style="font-size:18px;font-weight:700">{{ panel.title }}</div>
+<div style="font-size:13px;color:#5f5e57">{{ panel.sub }}</div>
+<sc-for list="{{ panel.rows }}" as="r" hint-placeholder-count="5">
+<div style="display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid #e4e1d8;padding-top:10px"><span style="font-size:14px">{{ r.k }}</span><span style="font-size:20px;font-weight:700;font-variant-numeric:tabular-nums">{{ r.v }}</span></div>
+</sc-for>
+</div>
+<p style="margin:0;font-size:12px;line-height:1.8;color:#5f5e57">master_seed 1、上書き なし。DRT {{ meta.n_vehicles }} 台。1つの町の結果なので、30回の平均とは違う。</p>
+</aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":960}}'>
+const DATA = __DATA__;
+const pct = (v) => (v * 100).toFixed(1) + "%";
+const SC = { S0: "S0 固定路線バス", S1: "S1 DRT 自宅前", S2: "S2 DRT 乗降ポイント" };
+const CL = ["#f7f6f2", "#e9c46a", "#e07a3f", "#9c2f1f"];
+const OL = ["#9c2f1f", "#e07a3f", "#e9c46a", "#7fa88f"];
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sc: "S1", metric: "closed", valley: -1, menu: false }; }
+  renderVals() {
+    const { sc, metric, valley, menu } = this.state;
+    const M = DATA.map, nv = M.n_valleys, rmax = M.r_max_km;
+    const cls = (s) => {
+      if (metric === "closed") { const v = s[sc].closed; return v < 0.01 ? 0 : v < 0.05 ? 1 : v < 0.15 ? 2 : 3; }
+      const w = s[sc].out; return w < 3 ? 0 : w < 4.5 ? 1 : w < 6 ? 2 : 3;
+    };
+    const pal = metric === "closed" ? CL : OL;
+    const dots = M.settlements.map((s) => {
+      const a = (s.v + 0.5) / nv * 2 * Math.PI - Math.PI / 2, rr = s.r / rmax * 46;
+      const size = Math.max(8, Math.sqrt(s.n) * 2.6);
+      return { x: 50 + rr * Math.cos(a) + "%", y: 50 + rr * Math.sin(a) + "%", size: size + "px", m: -size / 2 + "px 0 0 " + -size / 2 + "px",
+        c: pal[cls(s)], o: valley < 0 || valley === s.v ? 1 : 0.2,
+        tip: "幹線" + (s.v + 1) + "・" + s.r.toFixed(1) + "km・高齢者" + s.n + "人" };
+    });
+    const spokes = Array.from({ length: nv }, (_, v) => ({ deg: ((v + 0.5) / nv * 360 - 90), h: valley === v ? "3px" : "1px", c: valley === v ? "#22231f" : "#b9b6ad" }));
+    const legend = metric === "closed" ? [{ c: CL[0], t: "1%未満" }, { c: CL[1], t: "1〜5%" }, { c: CL[2], t: "5〜15%" }, { c: CL[3], t: "15%以上" }]
+      : [{ c: OL[0], t: "週3日未満" }, { c: OL[1], t: "3〜4.5日" }, { c: OL[2], t: "4.5〜6日" }, { c: OL[3], t: "6日以上" }];
+    const g = valley < 0 ? M.total : M.valleys[valley];
+    const panel = {
+      title: valley < 0 ? "町全体" : "幹線 " + (valley + 1),
+      sub: "集落 " + g.n_settlements + "、高齢者 " + g.n + " 人、最遠 " + g.rmax.toFixed(1) + " km",
+      rows: [
+        { k: "閉じこもり　S0", v: pct(g.S0.closed) },
+        { k: "閉じこもり　" + SC[sc].slice(0, 2), v: pct(g[sc].closed) },
+        { k: "週あたり外出日数　S0", v: g.S0.out.toFixed(2) + "日" },
+        { k: "週あたり外出日数　" + SC[sc].slice(0, 2), v: g[sc].out.toFixed(2) + "日" },
+        { k: "公共交通の希望の成立率　" + SC[sc].slice(0, 2), v: pct(g[sc].served) },
+      ],
+    };
+    const valleyBtns = [{ label: "全体", v: -1 }].concat(Array.from({ length: nv }, (_, v) => ({ label: "幹線 " + (v + 1), v })))
+      .map((b) => ({ label: b.label, bg: valley === b.v ? "#22231f" : "#fff", fg: valley === b.v ? "#f4f2ec" : "#22231f", pick: () => this.setState({ valley: b.v }) }));
+    return {
+      sc, metric, menu, dots, spokes, legend, panel, valleyBtns, meta: DATA.meta, nValleys: nv, rmax,
+      onSc: (e) => this.setState({ sc: e.target.value }),
+      onMetric: (e) => this.setState({ metric: e.target.value }),
+      toggleMenu: () => this.setState({ menu: !menu }),
+    };
+  }
+}
+</script>
+</body>
+</html>

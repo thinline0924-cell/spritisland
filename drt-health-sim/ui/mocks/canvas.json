@@ -1,0 +1,11 @@
+{"v":3,"createdOnFiles":{"v":1,"at":"2026-12-07T09:10:00Z"},"title":"DRT健康効果シミュレーター 閲覧画面 モックコンペ","launch":{"view":"canvas"},"pages":[],
+"boards":{
+"Main.dc.html":{"x":0,"y":0,"w":1280,"h":2200,"title":"案A 報告書型","expand":"fill","is_interactive":true},
+"Console.dc.html":{"x":1360,"y":0,"w":1360,"h":1500,"title":"案B 計器盤型","expand":"fill","is_interactive":true},
+"Map.dc.html":{"x":2800,"y":0,"w":1280,"h":960,"title":"案C 地図型","expand":"fill","is_interactive":true}},
+"order":["Main.dc.html","Console.dc.html","Map.dc.html"],
+"notes":{"t1":{"x":0,"y":-320,"text":"閲覧画面のモック 3案（数字は基本実験の実データ）","kind":"title1","maxW":4080},
+"n1":{"x":0,"y":-200,"w":520,"text":"案A 報告書型：論文の章立てのまま読む。ハンバーガーで目次、プルダウンで比較シナリオと係数を切り替える。","fill":"blue"},
+"n2":{"x":1360,"y":-200,"w":520,"text":"案B 計器盤型：左のメニューは畳める。シナリオ・住民像・係数をプルダウンで絞り、30回のばらつきを点で見る。","fill":"orange"},
+"n3":{"x":2800,"y":-200,"w":520,"text":"案C 地図型：master_seed 1 の町を放射状に描き、集落ごとの閉じこもりと外出日数を色で見る。幹線を選ぶと右の数字が変わる。","fill":"green"}},
+"designSystems":[]}
