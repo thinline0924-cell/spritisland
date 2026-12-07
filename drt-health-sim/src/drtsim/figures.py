@@ -235,8 +235,9 @@ def fig8_tornado(sens: pd.DataFrame, base: dict[str, float], out_dir: Path) -> l
         ax.axvline(b, color=INK, lw=0.8)
         ax.set_yticks(range(len(spans)), [s[0] for s in spans], fontsize=7.5)
         ax.set_title(title, loc="left", fontsize=8.5)
-    axes[0].barh([], [], color=SCEN_COLOR["S1"], label="範囲の下限")
-    axes[0].barh([], [], color=SCEN_COLOR["S2"], label="範囲の上限")
-    axes[0].legend(fontsize=7, loc="lower left")
+    from matplotlib.patches import Patch
+    axes[1].legend(handles=[Patch(color=SCEN_COLOR["S1"], alpha=0.85, label="範囲の下限"),
+                            Patch(color=SCEN_COLOR["S2"], alpha=0.85, label="範囲の上限")],
+                   fontsize=7, loc="lower right", frameon=False)
     fig.text(0.99, -0.01, "S1－S0。縦線は基本値（seed 1〜10 の平均）", ha="right", fontsize=7, color=MUTED)
     return save(fig, out_dir, "fig8_tornado")
