@@ -1,0 +1,23 @@
+# 一つずつ動かす感度分析（SPEC 12.3）。S1 − S0 の閉じこもりの割合の変化と、町全体の医療費抑制額（係数0.065）
+name: sensitivity
+kind: sensitivity
+seeds: [1, 10]
+overrides: {}
+conditions:
+  - {label: "DRTの台数（自動−2／＋2）", param: drt.n_vehicles, low: auto-2, high: auto+2}
+  - {label: "車両の定員（4／9）", param: drt.vehicle_capacity, low: 4, high: 9}
+  - {label: "枝道の長さの上限（500／1,500m）", param: population.spur_max_m, low: 500, high: 1500, recalibrate: true}
+  - label: "500mを歩けない割合・75歳以上（0.5／0.7）"
+    param: population.p_cannot_walk_500m
+    low:  {age_65_69: 0.2, age_70_74: 0.2, age_75_79: 0.5, age_80_84: 0.5, age_85_plus: 0.5}
+    high: {age_65_69: 0.2, age_70_74: 0.2, age_75_79: 0.7, age_80_84: 0.7, age_85_plus: 0.7}
+    recalibrate: true
+  - {label: "車の利用（重なりなし／全国値）", param: population.car_shares, low: "@range.family_upper", high: "@range.national", recalibrate: true}
+  - {label: "家族の送迎の確率（0／0.6）", param: demand.q_family, low: 0.0, high: 0.6, recalibrate: true}
+  - {label: "中心部へ行く割合（0.3／1.0）", param: demand.p_center, low: 0.3, high: 1.0, recalibrate: true}
+  - {label: "バスの便数（2／6）", param: fixed_route.bus_trips_per_day, low: 2, high: 6, recalibrate: true}
+  - {label: "幹線の本数（3／6）", param: region.n_valleys, low: 3, high: 6, recalibrate: true}
+  - {label: "20km以上の上限（25／40km）", param: region.r_max_km, low: 25, high: 40, recalibrate: true}
+  - {label: "時間枠（5／30分）", param: drt.time_window_min, low: 5, high: 30}
+  - {label: "外出日の歩数（5,865／7,000）", param: health.steps_out, low: 5865, high: 7000, health_only: true}
+  - {label: "W̄の扱い（平均／0）", param: health.access_baseline, low: mean_s0_bus, high: zero, health_only: true}

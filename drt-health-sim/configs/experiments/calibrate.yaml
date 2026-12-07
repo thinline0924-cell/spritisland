@@ -1,0 +1,7 @@
+# S0 のキャリブレーション（SPEC 10.2）
+# base の結果を params.yaml に書き戻す（status: calibrated のまま）。
+# conditions_from の感度分析のうち recalibrate: true の条件も、値ごとにキャリブレーションをやり直して表に出す。
+name: calibrate
+overrides: {}
+write_back: true
+conditions_from: configs/experiments/sensitivity.yaml
