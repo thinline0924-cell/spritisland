@@ -102,3 +102,37 @@ def bin_table(P: Params, region: Region) -> pd.DataFrame:
     labels = [f"{lo/1000:g}〜{hi/1000:g} km" for lo, hi in zip(lows, highs)]
     return pd.DataFrame({"区間": labels, "設定（正規化）": prob,
                          "集落数": counts, "実現": counts / counts.sum()})
+
+
+def main(argv: list[str] | None = None) -> None:
+    """段階2の確認：master_seed の町の図（図1）と、距離の分布の表を outputs/town_seed<seed>/ に出す。"""
+    import argparse
+    import warnings
+    from pathlib import Path
+
+    from .figures import fig1_town
+    from .simulate import build_world, settlement_counts
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--seed", type=int, default=1)
+    a = ap.parse_args(argv)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        P = Params.load()
+    w = build_world(P, a.seed)
+    out = Path(__file__).resolve().parents[2] / "outputs" / f"town_seed{a.seed}"
+    st = settlements_table(w.region, settlement_counts(w))
+    out.mkdir(parents=True, exist_ok=True)
+    st.to_csv(out / "settlements.csv", index=False)
+    tab = bin_table(P, w.region)
+    tab.to_csv(out / "distance_bins.csv", index=False)
+    fig1_town(st, w.region.n_valleys, out, P.get("region.r_max_km"))
+    print(f"master_seed={a.seed} 上書き=なし  集落 {w.region.n_settlements}、幹線 {w.region.n_valleys}")
+    print(tab.round(3).to_string(index=False))
+    print(st.groupby("valley").agg(集落数=("settlement_id", "size"), 終点km=("r_m", lambda x: x.max() / 1000),
+                                   高齢者=("n_elderly", "sum")).round(1).to_string())
+    print(f"出力：{out}")
+
+
+if __name__ == "__main__":
+    main()

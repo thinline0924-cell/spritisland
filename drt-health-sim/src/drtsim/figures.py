@@ -52,7 +52,8 @@ def save(fig: plt.Figure, out_dir: Path, name: str) -> list[Path]:
 def fig1_town(settlements: pd.DataFrame, n_valleys: int, out_dir: Path, r_max_m: float) -> list[Path]:
     setup_style()
     fig, ax = plt.subplots(figsize=(5.2, 5.2))
-    ang = np.pi / 2 - 2 * np.pi * np.arange(n_valleys) / n_valleys
+    # 幹線は縦横の軸からずらして放射状に置き、文字（中心部・距離）を幹線の間に置く
+    ang = np.pi / 2 - np.pi / n_valleys - 2 * np.pi * np.arange(n_valleys) / n_valleys
     for v in range(n_valleys):
         sub = settlements[settlements["valley"] == v]
         rmax = sub["r_m"].max() if len(sub) else 0.0
@@ -61,18 +62,19 @@ def fig1_town(settlements: pd.DataFrame, n_valleys: int, out_dir: Path, r_max_m:
         ax.text(lab_r * np.cos(ang[v]), lab_r * np.sin(ang[v]), f"幹線{v + 1}", ha="center", va="center", color=MUTED)
     for rk in (5, 10, 20, r_max_m / 1000):
         ax.add_patch(plt.Circle((0, 0), rk, fill=False, ls=(0, (1, 2)), lw=0.5, color=RULE, zorder=0))
-        ax.text(rk * np.cos(np.radians(-60)), rk * np.sin(np.radians(-60)), f"{rk:g} km", fontsize=7, color=MUTED)
+        ax.text(0, rk, f"{rk:g} km", fontsize=7, color=MUTED, ha="center", va="bottom")
     x = settlements["r_m"] / 1000 * np.cos(ang[settlements["valley"]])
     y = settlements["r_m"] / 1000 * np.sin(ang[settlements["valley"]])
     size = settlements.get("n_elderly", pd.Series(40, index=settlements.index))
-    ax.scatter(x, y, s=size * 0.35, facecolor="white", edgecolor=INK, lw=0.7, zorder=2)
+    ax.scatter(x, y, s=size * 0.55, facecolor="white", edgecolor=INK, lw=0.7, zorder=2)
     ax.scatter([0], [0], s=90, marker="s", color=INK, zorder=3)
-    ax.annotate("中心部（役場・診療所・商店）", (0, 0), (6, -4), textcoords="offset points", fontsize=8)
+    ax.annotate("中心部\n役場・診療所・商店", (0, 0), (9, 0), textcoords="offset points", fontsize=7.5, va="center")
     lim = r_max_m / 1000 * 1.18
     ax.set_xlim(-lim, lim); ax.set_ylim(-lim, lim); ax.set_aspect("equal"); ax.axis("off")
     for n in (50, 100, 150):
-        ax.scatter([], [], s=n * 0.35, facecolor="white", edgecolor=INK, lw=0.7, label=f"{n}人")
-    ax.legend(title="集落の高齢者数", loc="lower left", fontsize=7, title_fontsize=7, labelspacing=1.2)
+        ax.scatter([], [], s=n * 0.55, facecolor="white", edgecolor=INK, lw=0.7, label=f"{n}人")
+    ax.legend(title="集落の高齢者数", loc="upper center", bbox_to_anchor=(0.5, 0.02), ncol=3, fontsize=7,
+              title_fontsize=7, columnspacing=2.0)
     return save(fig, out_dir, "fig1_town")
 
 

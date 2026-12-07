@@ -86,3 +86,33 @@ def summary_tables(P: Params, agents: pd.DataFrame) -> dict[str, pd.DataFrame]:
     t3 = pd.crosstab(agents["age_class"], agents["car"], normalize="index").reindex(AGE_CLASSES)[list(CARS)]
     t3.loc["全体"] = agents["car"].value_counts(normalize=True).reindex(list(CARS)).to_numpy()
     return {"persona": t1, "max_walk_by_age": t2, "car_by_age": t3}
+
+
+def main(argv: list[str] | None = None) -> None:
+    """段階3の確認：住民像別の人数、年齢階級別の歩ける距離、車の利用の割合。"""
+    import argparse
+    import warnings
+    from pathlib import Path
+
+    from .simulate import build_world
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--seed", type=int, default=1)
+    a = ap.parse_args(argv)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        P = Params.load()
+    w = build_world(P, a.seed)
+    out = Path(__file__).resolve().parents[2] / "outputs" / f"population_seed{a.seed}"
+    out.mkdir(parents=True, exist_ok=True)
+    print(f"master_seed={a.seed} 上書き=なし  高齢者 {len(w.agents)} 人")
+    for name, t in summary_tables(P, w.agents).items():
+        t.to_csv(out / f"{name}.csv")
+        print(f"\n# {name}\n{t.round(3).to_string()}")
+    w.agents.to_parquet(out / "agents.parquet")
+    w.desires.to_parquet(out / "desires.parquet")
+    print(f"出力：{out}")
+
+
+if __name__ == "__main__":
+    main()

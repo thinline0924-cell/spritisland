@@ -172,13 +172,13 @@ population:
     status: assumed
     range: [500, 1500]
   theta_mean:
-    value: 0.8
+    value: 0.958
     unit: ratio
     source: "S0 の外出頻度分布を藤田ら（2004）に合わせて決める（SPEC 10.2節）。この値は初期値"
     status: calibrated
     range: null
   theta_conc:
-    value: 5.0
+    value: 49.6328
     unit: none
     source: "同上。この値は初期値"
     status: calibrated
@@ -429,5 +429,20 @@ validation:
       unclear: "最大乗車時間に関わる 1.7 と 15分（本文で要確認）"
     unit: none
     source: "森地・尹・堀口（2022）運輸政策研究 24 https://www.jttri.or.jp/members/journal/assets/no80_report03.pdf"
+    status: adopted
+    range: null
+  daganzo_cases:
+    # 式10の適用条件（C > 6、N > 4C²）を満たす組み合わせ。L は仮想の町の規模に近い 10km 四方
+    value:
+      - {side_km: 10, n_points: 200, capacity: 7}
+      - {side_km: 10, n_points: 300, capacity: 8}
+    unit: none
+    source: "本研究の決め方（SPEC 13章 V4 の検証用の町）。Daganzo（1984）式10の適用条件 C>6、N>4C² に合わせる"
+    status: adopted
+    range: null
+  daganzo_repeats:
+    value: 5
+    unit: count
+    source: "本研究の決め方（V4 の繰り返し回数）"
     status: adopted
     range: null
