@@ -349,7 +349,7 @@ calibration:
   tolerance_pt:
     value: 3
     unit: percentage_point
-    source: "本研究の決め方（SPEC 13章 V5）"
+    source: "本研究の決め方（SPEC 13章 V4）"
     status: adopted
     range: null
   theta_mean_bounds:
@@ -404,14 +404,8 @@ health:
     status: adopted
     range: null
 
-# ---------------------------------------------------------------- 検証用（V4・V6）
+# ---------------------------------------------------------------- 検証用（V5）
 validation:
-  daganzo_tolerance:
-    value: 0.30
-    unit: ratio
-    source: "本研究の目安（SPEC 13章 V4）"
-    status: adopted
-    range: null
   morichi_2022_conditions:
     value:
       city: 石岡市
@@ -431,18 +425,9 @@ validation:
     source: "森地・尹・堀口（2022）運輸政策研究 24 https://www.jttri.or.jp/members/journal/assets/no80_report03.pdf"
     status: adopted
     range: null
-  daganzo_cases:
-    # 式10の適用条件（C > 6、N > 4C²）を満たす組み合わせ。L は仮想の町の規模に近い 10km 四方
-    value:
-      - {side_km: 10, n_points: 200, capacity: 7}
-      - {side_km: 10, n_points: 300, capacity: 8}
-    unit: none
-    source: "本研究の決め方（SPEC 13章 V4 の検証用の町）。Daganzo（1984）式10の適用条件 C>6、N>4C² に合わせる"
-    status: adopted
-    range: null
-  daganzo_repeats:
+  morichi_repeats:
     value: 5
     unit: count
-    source: "本研究の決め方（V4 の繰り返し回数）"
+    source: "本研究の決め方（SPEC 13章 V5 の繰り返し回数。仮想の町の master_seed 1〜5 で予約の組を作り直す）"
     status: adopted
     range: null

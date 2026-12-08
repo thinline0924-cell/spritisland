@@ -287,7 +287,9 @@ walk_speed_mps:
 4. 帰りが入らなければ、行きも取り消す（両方とも不成立、理由 no_return_drt）。行きが入らなければ不成立（理由 no_drt）。
 5. 最後に、成立した予約ごとに乗車時刻、待ち時間（乗車時刻 − 希望時刻）、乗車時間を記録する。
 
-これは Jaw et al.（1986）以来の基本的な逐次挿入法である。Diana & Dessouky（2004）の後悔挿入法は500〜1,000件規模の問題のために提案された方法であり、本研究の予約数（1日あたり数十件から百件程度）では必要性が低いため使わない。タブーサーチ（森地ら 2022、Cordeau & Laporte 2003）は任意の追加とし、追加する場合は挿入法の解を初期解として、同じ `evaluate` で改善する。
+
+これは、予約を一件ずつ入れる基本的な挿入法である。森地ら（2022）も、挿入法で予約を割り当てたうえでタブーサーチで改善している。Diana & Dessouky（2004）の後悔挿入法は、1日500件と1,000件の予約で試された大規模向けの方法であり、本研究の予約数（1日あたり数十件から百件程度）では必要性が低いため使わない。タブーサーチ（森地ら 2022）は任意の追加とし、追加する場合は挿入法の解を初期解として、同じ `evaluate` で改善する。
+
 
 ---
 
@@ -387,20 +389,24 @@ S0・S1・S2 × master_seed 1〜30。結果は平均と、30回の2.5%・97.5%�
 ### 12.4 出力フォルダ
 `outputs/<YYYYmmdd_HHMMSS>_<実験名>/` に、`params_used.yaml`、git のコミットID（`git_commit.txt`）、各実行の parquet、`run_summary.csv` を置く。
 
+
 `run_summary.csv`（1行1実行）の列：実験名、シナリオ、master_seed、上書きしたパラメータ、閉じこもりの割合（全体・住民像別）、週あたり外出日数の平均、1日あたり平均歩数、S0との差の歩数、医療費抑制額（係数4通り）、DRT予約数、成立率、不成立の理由別件数、平均待ち時間、平均乗車時間、総走行距離、座席占有率。
+
 
 ---
 
+
 ## 13. 検証（各段階の受け入れ条件）
+
 
 | 番号 | 検証 | 合格の条件 |
 |---|---|---|
 | V1 | 単体テスト | 下の「必須テスト」がすべて通る |
 | V2 | 共通乱数 | 同じ master_seed なら、S0・S1・S2 の agents と desires が完全に一致する |
 | V3 | 極端な条件 | (a) DRT の台数と定員を十分大きく、時間枠を広くすると、予約できる人の中心部への希望はすべて成立する。(b) 台数0ならDRTの成立は0。(c) 台数を増やすと成立率は下がらない（30回平均） |
-| V4 | Daganzo（1984）との照合 | 検証用の町（一辺 L の正方形、住居一様、直線距離、時間枠なし、全員が車庫の中心部へ）で、挿入法の1人あたり走行距離を Daganzo の近似式と比べ、差を報告する。目安は ±30% 以内。外れたら実装を疑い、原因を書く |
-| V5 | キャリブレーション | 4区分の再現値と目標の差が各 3ポイント以内。満たせなければ最良の値と差を報告する |
-| V6 | 森地ら（2022）との比較（任意） | params.yaml の morichi_2022_conditions（予約275件、9台、時間枠30分）に近い設定で挿入法を動かし、成立件数（237件）・座席占有率（19.0%）・希望時刻とのずれ（平均8.4分）と並べる。道路網と予約の分布は再現できないため、桁と傾向の確認にとどめる |
+| V4 | キャリブレーション | 4区分の再現値と目標の差が各 3ポイント以内。満たせなければ最良の値と差を報告する |
+| V5 | 森地ら（2022）との比較 | params.yaml の morichi_2022_conditions（予約275件、9台、時間枠30分）に近い設定で挿入法を動かし、成立件数（237件）・座席占有率（19.0%）・希望時刻とのずれ（平均8.4分）と並べる。道路網と予約の分布は再現できないため、桁と傾向の確認にとどめる |
+
 
 必須テスト（tests/）：
 - `test_params.py`：出典のないパラメータでエラー、range のない assumed で警告、value が null の tbd を使うとエラーになる。単位変換（km/h、m/s、秒、"HH:MM"→分）が正しい。
@@ -427,60 +433,84 @@ S0・S1・S2 × master_seed 1〜30。結果は平均と、30回の2.5%・97.5%�
 7. DRTの台数と、予約の成立率・閉じこもりの割合の関係
 8. 感度分析のトルネード図（閉じこもりの割合の変化、医療費抑制額）
 
+
 ---
+
 
 ## 15. 実装の段階と Claude Code への依頼文
 
+
 各段階は、前の段階のテストがすべて通ってから始める。依頼文はそのまま貼り付けて使う。
 
-### 段階0　計画（12/9）
+
+### 段階0 計画（12/9）
 > docs/SPEC.md と CLAUDE.md を読んで、プランモードで実装計画を立ててください。まだコードは書かないでください。仕様書で曖昧な点、決めないと進めない点があれば一覧にしてください。
 
-### 段階1　土台（12/9）
+
+### 段階1 土台（12/9）
 > 仕様書2章のフォルダ構成と pyproject.toml（uv）を作り、4章の params.py と rng.py を実装してください。configs/params.yaml は用意済みのものを使います。tests/test_params.py を先に書き、通るまで直してください。
+
 
 受け入れ：`uv run pytest` が通る。params.yaml を読み込んで値・出典・状態の一覧を表示するコマンドが動く。
 
-### 段階2　仮想の町（12/10）
+
+### 段階2 仮想の町（12/10）
 > 仕様書5章の region.py を実装してください。先に tests/test_region.py を書いてください。figures.py に町の模式図（14章の図1）を出す関数を作り、master_seed=1 の図を outputs に保存してください。
+
 
 受け入れ：テストが通る。町の図が出る。集落の距離の分布の表が出る。
 
-### 段階3　住民と希望（12/12〜12/14）
+
+### 段階3 住民と希望（12/12〜12/14）
 > 仕様書6章の population.py と7章の demand.py を実装してください。先にテストを書いてください。master_seed=1 で、住民像別の人数、年齢階級別の歩ける距離、車の利用の割合の表を出してください。theta はひとまず params.yaml の初期値で構いません。
+
 
 受け入れ：テストが通る。住民像の人数の表が出る。
 
-### 段階4　固定路線と現状（S0）、キャリブレーション（12/15〜12/20）
+
+### 段階4 固定路線と現状（S0）、キャリブレーション（12/15〜12/20）
 > 仕様書8章・9.1節の fixed_route.py、10.1節の simulate.py（S0のみ）、11章の health.py のうち外出日数と閉じこもりの部分、10.2節の calibrate.py を実装してください。先にテストを書いてください。キャリブレーションを実行し、目標と再現値の表と図（14章の図2）を出し、採用した μ・κ を params.yaml に書き戻してください。
 
-受け入れ：テストが通る。S0 の閉じこもりの割合、外出頻度4区分、不成立の理由の内訳が出る。V5 の結果が報告される。
+
+受け入れ：テストが通る。S0 の閉じこもりの割合、外出頻度4区分、不成立の理由の内訳が出る。V4 の結果が報告される。
+
 
 この段階で論文の3章（方法）の前半と、S0 の結果が書ける。
 
-### 段階5　DRT（12/21〜12/25）
+
+### 段階5 DRT（12/21〜12/25）
 > 仕様書9.2節の drt/（requests.py、schedule.py、insertion.py）を実装してください。tests/test_schedule.py と tests/test_insertion.py の手計算例を先に書き、通るまで直してください。そのあと simulate.py に S1・S2 を加え、13章の V2・V3 を確かめるテストを書いてください。n_vehicles は9.2節の式で決め、決めた台数と R を報告してください。
+
 
 受け入れ：テストが通る。master_seed=1 で S0・S1・S2 の閉じこもりの割合と、DRT の成立率・平均待ち時間が出る。
 
-### 段階6　歩数・医療費と Daganzo 照合（12/26〜12/28）
-> 仕様書11章の health.py を完成させ、S1−S0、S2−S0 の差を出してください。13章の V4（Daganzo との照合）を検証用スクリプト tests/validation/daganzo_check.py として作り、結果の表を出してください。
 
-受け入れ：住民像別の医療費抑制額の表が出る。V4 の結果（差の%）が報告される。
+### 段階6 歩数・医療費と森地ら（2022）との比較（12/26〜12/28）
+> 仕様書11章の health.py を完成させ、S1−S0、S2−S0 の差を出してください。13章の V5（森地ら 2022 との比較）を検証用スクリプト tests/validation/morichi_check.py として作り、結果の表を出してください。
 
-### 段階7　実験と図（12/29〜1/3）
+
+受け入れ：住民像別の医療費抑制額の表が出る。V5 の結果（成立件数、座席占有率、希望時刻とのずれ）が森地らの値と並べて報告される。
+
+
+### 段階7 実験と図（12/29〜1/3）
 > 仕様書12章の experiment.py を実装し、base.yaml と sensitivity.yaml を実行してください。joblib で並列にしてください。14章の図をすべて出してください。
+
 
 受け入れ：run_summary.csv と図1〜8が outputs にそろう。
 
-### 段階8　任意（1月、草稿提出後）
+
+### 段階8 任意（1月、草稿提出後）
 > 挿入法の解を初期解とするタブーサーチを drt/tabu.py として追加し、挿入法だけの結果と比べる表を出してください。
+
 
 ---
 
+
 ## 16. 論文との対応（ODD プロトコルの項目）
 
+
 論文3章は ODD プロトコル（Grimm et al. 2020）の項目に沿って書く。
+
 
 | ODD の項目 | この仕様書の章 |
 |---|---|
@@ -519,26 +549,79 @@ S0・S1・S2 × master_seed 1〜30。結果は平均と、30回の2.5%・97.5%�
 - 森地ら（2022）の石岡市の設定では、9台で予約275件のうち237件が成立した。1台あたり 237 ÷ 9 ≒ 26.3件。
 - 台数は9.2節の式 n = ceil(R ÷ 26.3) で決める。石岡市の運行条件を台数の目安としてのみ使う。予約1件を片道1回の乗車として扱うが、森地らの「件」が片道か往復かは本文で確認する。
 
+
 ---
 
-## 18. 参考文献（実装と論文で引用するもの）
 
+## 18. 使う資料（参考文献）
+
+
+数値や手順の出典にする資料は、この章の資料に限る。日本の公表統計と行政の資料を優先し、研究の数値は論文から取る。報道記事と、出典を確かめられない数値は使わない。学会抄録は値の目安にとどめる。
+
+
+### 18.1 背景（研究のストーリー）
+- 日本老年医学会（2014）フレイルに関する日本老年医学会からのステートメント。 https://www.jpn-geriat-soc.or.jp/info/topics/pdf/20140513_01_01.pdf
+- ツムラ（2025）フレイルに関する中年世代の意識と実態調査（プレスリリース、2025年1月）。 https://kyodonewsprwire.jp/release/202501263373
+- 藤田幸司・藤原佳典・熊谷修・渡辺修一郎・吉田祐子・本橋豊・新開省二（2004）地域在宅高齢者の外出頻度別にみた身体・心理・社会的特徴。日本公衆衛生雑誌、51(3)、168-180。（キャリブレーションの目標にも使う） https://www.jsph.jp/docs/magazine/2004/03/51-3-168.pdf
+- Fujita, K., Fujiwara, Y., Chaves, P. H. M., Motohashi, Y., Shinkai, S. (2006). Frequency of going outdoors as a good predictor for incident disability of physical function as well as disability recovery in community-dwelling older adults in rural Japan. Journal of Epidemiology, 16(6), 261-270. https://www.jstage.jst.go.jp/article/jea/16/6/16_6_261/_article/-char/ja
+- 平井寛・近藤克則（2022）外出頻度を尋ねる際の外出の定義の有無により生じる「閉じこもり」群の要介護リスクの違い。日本公衆衛生雑誌、69(7)、505-516。 https://www.jsph.jp/docs/magazine/2022/07/69-7_p505.pdf
+
+
+### 18.2 仮想の町と住民
 - 総務省地域力創造グループ過疎対策室（2026）令和6年度版 過疎対策の現況（概要版）。https://www.soumu.go.jp/main_content/001065428.pdf
 - 総務省地域力創造グループ過疎対策室（2024）令和4年度版 過疎対策の現況。https://www.soumu.go.jp/main_content/000944363.pdf
 - 総務省地域力創造グループ過疎対策室（2020）過疎地域における集落の状況に関する現況把握調査 最終報告（概要版）。https://www.soumu.go.jp/main_content/000678496.pdf
-- 国土交通省都市局（2017）まちづくりにおける健康増進効果を把握するための歩行量（歩数）調査のガイドライン。https://www.mlit.go.jp/toshi/toshi_machi_tk_000055.html
-- 藤田幸司ほか（2004）地域在宅高齢者の外出頻度別にみた身体・心理・社会的特徴。日本公衆衛生雑誌、51(3)、168-180。
-- Fujita, K. et al. (2006). Frequency of going outdoors as a good predictor for incident disability of physical function as well as disability recovery in community-dwelling older adults in rural Japan. Journal of Epidemiology, 16(6), 261-270.
-- 富山市（2020）高齢化社会における交通と健康モニタリングシステムの研究開発コンソーシアム（2015〜2019）報告。https://tohokatsu.city.toyama.lg.jp/wp-content/uploads/2024/03/monitoring.pdf
-- Diana, M., Dessouky, M. M. (2004). A new regret insertion heuristic for solving large-scale dial-a-ride problems with time windows. Transportation Research Part B, 38(6), 539-557.
-- Daganzo, C. F. (1984). The distance traveled to visit N points with a maximum of C stops per vehicle: An analytic model and an application. Transportation Science, 18(4), 331-350.
-- 森地茂・尹鍾進・堀口拓未（2022）デマンド交通の導入による地方のモビリティ向上に関する研究。運輸政策研究、24。https://www.jstage.jst.go.jp/article/tpsr/advpub/0/advpub_TPSR_24R_04/_article/-char/ja/
-- 宇佐美誠史・元田良孝・金澤崇（2005）バス乗降時間の要因に関する基礎研究。第25回交通工学研究発表会論文報告集、269-272。
-- 堀出志野（2023）高齢者のラストワンマイル領域の移動におけるパーソナルモビリティの活用について。リハビリテーション・エンジニアリング、38(1)。
-- 牧野圭太郎・井平光・水本淳・安田圭佑・古名丈人　地域在住高齢者の1年間の連続歩行距離低下と身体機能との関連。第48回日本理学療法学術大会。
 - 内閣府（2023）令和5年度 高齢者の住宅と生活環境に関する調査結果。https://www8.cao.go.jp/kourei/ishiki/r05/html/chapter2_4.html
 - 総務省行政評価局（2022）地域公共交通の確保等に関する実態調査 結果報告書。https://www.soumu.go.jp/main_content/000789182.pdf
 - 国土交通省 参考資料5-2（交通空白の評価の指標）。https://www.mlit.go.jp/sogoseisaku/transport/content/001892145.pdf
-- Jaw, J. J. et al. (1986). A heuristic algorithm for the multi-vehicle advance request dial-a-ride problem with time windows. Transportation Research Part B, 20(3), 243-257.（要確認）
-- Cordeau, J.-F., Laporte, G. (2003). A tabu search heuristic for the static multi-vehicle dial-a-ride problem. Transportation Research Part B, 37(6), 579-594.（要確認）
-- Grimm, V. et al. (2020). The ODD protocol for describing agent-based and other simulation models: A second update. Journal of Artificial Societies and Social Simulation, 23(2), 7.（要確認）
+- 堀出志野（2023）高齢者のラストワンマイル領域の移動におけるパーソナルモビリティの活用について。リハビリテーション・エンジニアリング、38(1)。 https://www.jstage.jst.go.jp/article/resja/38/1/38_18/_article/-char/ja/
+- 牧野圭太郎・井平光・水本淳・安田圭佑・古名丈人 地域在住高齢者の1年間の連続歩行距離低下と身体機能との関連。理学療法学Supplement、2012（学会抄録。歩ける距離の上限の目安にのみ使う）。 https://www.jstage.jst.go.jp/article/cjpt/2012/0/2012_48102066/_article/-char/ja/
+
+
+### 18.3 歩数と医療費
+- 国土交通省都市局（2017）まちづくりにおける健康増進効果を把握するための歩行量（歩数）調査のガイドライン。https://www.mlit.go.jp/toshi/toshi_machi_tk_000055.html
+- Tsuji, I., et al. (2003). Impact of walking upon medical care expenditure in Japan: the Ohsaki Cohort Study. International Journal of Epidemiology, 32(5), 809-814.（係数の元の研究。ガイドラインを通じて引用する） https://pubmed.ncbi.nlm.nih.gov/14559755/
+- 福田佳奈子・坂戸洋子・難波秀行・久野譜也（2008）自治体における民間サポート型健康づくり教室の有効性に関する研究1。体力科学、57(6)、883。（同上） https://tsukuba.repo.nii.ac.jp/record/36065/files/883.pdf
+- 芳賀・宇都宮基幹公共交通検討委員会（2025）第40回委員会資料。（行政が同じ係数で計算している例） https://www.city.utsunomiya.lg.jp/_res/projects/default_project/_page_/001/006/078/5070516shiryou2.pdf
+- 富山市（2020）高齢化社会における交通と健康モニタリングシステムの研究開発コンソーシアム（2015〜2019）報告。https://tohokatsu.city.toyama.lg.jp/wp-content/uploads/2024/03/monitoring.pdf
+- 富山市（2025）高齢社会における交通と健康モニタリング調査 令和6年度調査結果。（外出日5,865歩。感度分析に使う） https://tohokatsu.city.toyama.lg.jp/wp-content/uploads/2025/06/research_report_20250318_2.pdf
+
+
+### 18.4 DRTの配車
+- 森地茂・尹鍾進・堀口拓未（2022）デマンド交通の導入による地方のモビリティ向上に関する研究。運輸政策研究、24。https://www.jttri.or.jp/members/journal/assets/no80_report03.pdf
+- Diana, M., Dessouky, M. M. (2004). A new regret insertion heuristic for solving large-scale dial-a-ride problems with time windows. Transportation Research Part B, 38(6), 539-557. https://iris.polito.it/bitstream/11583/1528160/2/DianaDessouky_RegretInsertion.pdf
+- 宇佐美誠史・元田良孝・金澤崇（2005）バス乗降時間の要因に関する基礎研究。第25回交通工学研究発表会論文報告集、269-272。 http://p-www.iwate-pu.ac.jp/~s-usami/paper/jste2005.pdf
+
+
+### 18.5 先行研究として引用するもの（シミュレーターの入力には使わない）
+- 富山市（2020）高齢社会における交通と健康モニタリング調査分析結果について（令和元年度医療費調査（パネル調査））。 https://tohokatsu.city.toyama.lg.jp/wp-content/uploads/2024/03/iryou.pdf
+- 富山市 高齢社会における交通と健康モニタリング調査分析結果（高齢者交通行動調査【パネル調査】）。 https://www.city.toyama.lg.jp/_res/projects/default_project/_page_/001/006/569/panel.pdf
+- 内閣府（2019）令和元年版高齢社会白書 第1章第3節 トピックス3。 https://www8.cao.go.jp/kourei/whitepaper/w-2019/html/zenbun/s1_3_topics3.html
+- Nakajima, S., Kato, H. (2025). Effects of demand-responsive transport on daily walking steps in Senboku New Town: A cohort study using propensity score matching. Journal of Transport & Health, 102011. https://doi.org/10.1016/j.jth.2025.102011
+
+
+### 18.6 論文の書き方
+- Grimm, V., et al. (2020). The ODD protocol for describing agent-based and other simulation models: A second update. Journal of Artificial Societies and Social Simulation, 23(2), 7. https://www.jasss.org/23/2/7.html
+
+
+---
+
+
+## 19. 使わない資料
+
+
+これまでの検討で使わないと決めた資料である。出典にしない。
+- Daganzo（1984）：固定路線とDRTの転換閾値を問いから外したため（10/27）。時間枠のある送迎とは前提が違うため、検証にも使わない。
+- SDI、クロスセクター効果の算出ガイドライン（2023）、西村ら（2015）、運行費用の暫定値（10/23）：回収率を扱わないため（11/17）。
+- Hirai et al.（2020、2021）、平井ら（2009）、WHO HEAT、ITHIM：介護費など歩数以外の経路を数えないため（11/17の指摘）。
+- MATSimのDRT拡張（Bischoff et al. 2016）、Calabrò（2025）、野田ら（2008）：Pythonで自作し、検証は森地ら（2022）で行うため。
+- Jaw et al.（1986）、Cordeau & Laporte（2003）：挿入法とタブーサーチの根拠は森地ら（2022）で足りるため。
+- Beckman et al.（1996）、OSMnx、Tobler（1993）：人口合成の手法、実在の道路網、坂道による歩く速さの補正を使わない設計にしたため。
+- Briggs ら（2006）、Saltelli ら（2008）：確率的感度分析とMorris法を行わないため。
+- Kato（2026）：DRTと路線バスを組み合わせた効果の研究であるため。泉北の研究は Nakajima & Kato（2025）に絞る。
+- 竹内ら（2023）：未読のため。
+- 広瀬ら（2022）、新開ら（2005）、山崎ら（2010）：予約の手段や閉じこもりの型を分けない設計にしたため。
+- Webb et al.：海外の事例で、書誌を確かめていないため。
+- 国土交通省国土政策局（2025）集落の現況把握調査：過疎地域以外も含むため。過疎地域に限った2020年の調査を使う。
+- 星野（2014）プレジデントオンライン：報道記事で、計算方法が書かれていないため。
+- 富山市の「おでかけ定期券の利用の有無で要介護度に大きな差」：出典が見つからないため。

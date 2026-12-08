@@ -1,4 +1,4 @@
-"""M5c 挿入法（SPEC 9.2）。Jaw et al.（1986）以来の基本的な逐次挿入法。
+"""M5c 挿入法（SPEC 9.2）。予約を一件ずつ入れる基本的な挿入法（森地ら 2022 も初期解に使う）。
 
 1. その日の予約を、行きの乗車希望時刻の早い順（同じなら住民IDの小さい順）に並べる。
 2. 予約ごとに行きを入れる：すべての車両・乗車位置 i・降車位置 j（j ≥ i）のうち、実行可能で
@@ -12,6 +12,7 @@
 """
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -20,20 +21,34 @@ from .requests import Request, Stop, drop_stop, pickup_stop
 from .schedule import EPS, DayContext, evaluate, evaluate_fast
 
 
-class Fleet:
-    """車両ごとの経路と、絞り込みに使う時刻・人数の表（全車両をつないだ平らな配列でも持つ）。"""
+def vehicle_context(ctx: DayContext, **changes) -> DayContext:
+    """定員・勤務の時刻などだけを変えた車両の条件（距離と時間の行列は共有する）。"""
+    v = copy.copy(ctx)
+    for k, val in changes.items():
+        if k not in ("capacity", "shift_start", "shift_end", "depot"):
+            raise ValueError(f"車両ごとに変えられない項目: {k}")
+        setattr(v, k, val)
+    return v
 
-    def __init__(self, n_vehicles: int, ctx: DayContext):
+
+class Fleet:
+    """車両ごとの経路と、絞り込みに使う時刻・人数の表（全車両をつないだ平らな配列でも持つ）。
+
+    vehicle_ctxs を渡すと、車両ごとに定員・勤務の時刻・車庫を変えられる（省略時は全車が ctx）。
+    """
+
+    def __init__(self, n_vehicles: int, ctx: DayContext, vehicle_ctxs: list[DayContext] | None = None):
         self.ctx = ctx
+        self.vctx = list(vehicle_ctxs) if vehicle_ctxs is not None else [ctx] * n_vehicles
+        if len(self.vctx) != n_vehicles:
+            raise ValueError("vehicle_ctxs の数が台数と合わない")
         self.routes: list[list[Stop]] = [[] for _ in range(n_vehicles)]
-        empty = self._build_cache([])
-        self.cache: list[dict] = [empty for _ in range(n_vehicles)]
+        self.cache: list[dict] = [self._build_cache([], c) for c in self.vctx]
         self._flat: dict | None = None
 
-    def _build_cache(self, route: list[Stop]) -> dict:
+    def _build_cache(self, route: list[Stop], c: DayContext) -> dict:
         """位置 k（0..L）＝ locs[k] と locs[k+1] の間。dep：locs[k] を出る時刻、load：その後の人数、
         latest_next：locs[k+1] の開始の遅い限度（後ろの時間枠と勤務の終わりから逆算した必要条件）。"""
-        c = self.ctx
         _, _, t = evaluate(route, c)
         locs = np.array([c.depot] + [s.loc for s in route] + [c.depot], dtype=int)
         L = len(route)
@@ -45,10 +60,11 @@ class Fleet:
             svc = c.board if s.is_pickup else c.alight
             latest[k] = min(s.l, latest[k + 1] - svc - T[locs[k]][locs[k + 1]])
         return {"cur": locs[:-1], "nxt": locs[1:], "dep": np.array([c.shift_start] + t["departure"]),
-                "load": np.array([0] + t["load"], dtype=int), "latest_next": latest[1:]}
+                "load": np.array([0] + t["load"], dtype=int), "latest_next": latest[1:],
+                "cap": np.full(L + 1, c.capacity, dtype=int)}
 
     def update(self, v: int) -> None:
-        self.cache[v] = self._build_cache(self.routes[v])
+        self.cache[v] = self._build_cache(self.routes[v], self.vctx[v])
         self._flat = None
 
     def remove(self, v: int, rid: int) -> None:
@@ -58,7 +74,7 @@ class Fleet:
     def flat(self) -> dict:
         if self._flat is None:
             lens = [len(c["cur"]) for c in self.cache]
-            f = {k: np.concatenate([c[k] for c in self.cache]) for k in ("cur", "nxt", "dep", "load", "latest_next")}
+            f = {k: np.concatenate([c[k] for c in self.cache]) for k in ("cur", "nxt", "dep", "load", "latest_next", "cap")}
             f["veh"] = np.repeat(np.arange(len(self.cache)), lens)
             f["pos"] = np.concatenate([np.arange(n) for n in lens])
             f["offset"] = np.concatenate([[0], np.cumsum(lens)])
@@ -70,14 +86,14 @@ def _candidates(fleet: Fleet, r: Request, allowed: np.ndarray) -> list[tuple[flo
     """全車両の候補（費用, 車両, i, j）を必要条件で絞って返す。allowed：試す車両の真偽配列。"""
     c, f = fleet.ctx, fleet.flat()
     Tm, Dm = c.Tm, c.D
-    cur, nxt, dep, load, latest = f["cur"], f["nxt"], f["dep"], f["load"], f["latest_next"]
+    cur, nxt, dep, load, latest, cap = f["cur"], f["nxt"], f["dep"], f["load"], f["latest_next"], f["cap"]
     p, d = r.pickup, r.drop
     base = Dm[cur, nxt]
     use = allowed[f["veh"]]
 
     # 乗車の条件（乗車より前の停車は変わらないので、着く時刻は正確）
     start_p = np.maximum(dep + Tm[cur, p], r.ept)
-    ok_p = use & (start_p <= r.lpt + EPS) & (load + 1 <= c.capacity)
+    ok_p = use & (start_p <= r.lpt + EPS) & (load + 1 <= cap)
     dep_p = start_p + c.board
     # 乗車の直後に降車（j == i）
     start_d_adj = np.maximum(dep_p + Tm[p, d], r.edt)
@@ -114,7 +130,7 @@ def _candidates(fleet: Fleet, r: Request, allowed: np.ndarray) -> list[tuple[flo
                 continue
             # 乗車から降車までの間、人数 + 1 が定員以下
             runmax = np.maximum.accumulate(lv[i:js[-1] + 1])
-            js = js[runmax[js - i] + 1 <= c.capacity]
+            js = js[runmax[js - i] + 1 <= fleet.vctx[v].capacity]
             if len(js):
                 cost = dp[o0 + i] + dd[o0 + js]
                 out.extend((cc, v, i, jj) for cc, jj in zip(cost.tolist(), js.tolist()))
@@ -129,13 +145,15 @@ def _insert(route: list[Stop], r: Request, i: int, j: int) -> list[Stop]:
 
 
 def _vehicles_to_try(fleet: Fleet) -> np.ndarray:
-    """空の車両は互いに同じなので、番号の最も小さい1台だけを試す。"""
+    """条件の同じ空の車両は互いに同じなので、そのうち番号の最も小さい1台だけを試す。"""
     allowed = np.ones(len(fleet.routes), bool)
-    seen_empty = False
+    seen: set = set()
     for v, rt in enumerate(fleet.routes):
         if not rt:
-            allowed[v] = not seen_empty
-            seen_empty = True
+            c = fleet.vctx[v]
+            key = (c.capacity, c.shift_start, c.shift_end, c.depot)
+            allowed[v] = key not in seen
+            seen.add(key)
     return allowed
 
 
@@ -151,7 +169,7 @@ def insert_request(fleet: Fleet, r: Request) -> tuple[int, int, int, float] | No
     for k in order:
         cost, v, i, j = cands[k]
         new = _insert(fleet.routes[v], r, i, j)
-        if evaluate_fast(new, fleet.ctx):
+        if evaluate_fast(new, fleet.vctx[v]):
             fleet.routes[v] = new
             fleet.update(v)
             return v, i, j, cost
@@ -162,11 +180,12 @@ def brute_force_best(fleet: Fleet, r: Request) -> tuple[int, int, int, float] | 
     """検証用：すべての車両・位置を完全に判定して最良の挿入を返す（経路は変えない）。"""
     best = None
     for v, route in enumerate(fleet.routes):
-        _, base, _ = evaluate(route, fleet.ctx)
+        c = fleet.vctx[v]
+        _, base, _ = evaluate(route, c)
         L = len(route)
         for i in range(L + 1):
             for j in range(i, L + 1):
-                feas, dist, _ = evaluate(_insert(route, r, i, j), fleet.ctx)
+                feas, dist, _ = evaluate(_insert(route, r, i, j), c)
                 if feas:
                     key = (round(dist - base, 6), v, i, j)
                     if best is None or key < best:
@@ -185,8 +204,9 @@ class DayResult:
     vehicles: list[dict] = field(default_factory=list)
 
 
-def solve_day(pairs: list[tuple[Request, Request]], n_vehicles: int, ctx: DayContext) -> DayResult:
-    fleet = Fleet(n_vehicles, ctx)
+def solve_day(pairs: list[tuple[Request, Request]], n_vehicles: int, ctx: DayContext,
+              vehicle_ctxs: list[DayContext] | None = None) -> DayResult:
+    fleet = Fleet(n_vehicles, ctx, vehicle_ctxs)
     res = DayResult(fleet=fleet)
     for out, ret in sorted(pairs, key=lambda pr: (pr[0].ept, pr[0].agent_id)):
         if n_vehicles == 0:
@@ -207,8 +227,8 @@ def solve_day(pairs: list[tuple[Request, Request]], n_vehicles: int, ctx: DayCon
 
 def _record(res: DayResult, reqs: dict[int, Request]) -> None:
     """成立した予約ごとの乗車時刻・待ち時間・乗車時間と、車両ごとの集計を記録する。"""
-    ctx = res.fleet.ctx
     for v, route in enumerate(res.fleet.routes):
+        ctx = res.fleet.vctx[v]
         feas, dist, t = evaluate(route, ctx)
         assert feas, "確定した経路が実行不可能になっている"
         loc, load, empty, pkm = ctx.depot, 0, 0.0, 0.0
@@ -229,5 +249,5 @@ def _record(res: DayResult, reqs: dict[int, Request]) -> None:
         res.vehicles.append({
             "vehicle": v, "distance_m": dist, "empty_distance_m": empty, "passenger_m": pkm,
             "operating_min": (t["end"] - ctx.shift_start) if route else 0.0,
-            "boardings": sum(1 for s in route if s.is_pickup),
+            "boardings": sum(1 for s in route if s.is_pickup), "capacity": ctx.capacity,
         })
