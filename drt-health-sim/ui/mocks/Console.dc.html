@@ -9,115 +9,154 @@
 <x-dc>
 <helmet>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
 <style>
-body{margin:0;background:#f3f4f6}
-a{color:#1d4ed8}a:hover{color:#1e3a8a}
-select{font:inherit;font-size:13px;height:36px;padding:0 28px 0 10px;border:1px solid #cfd3da;border-radius:6px;background:#fff;color:#111827}
+body{margin:0;background:#fff}
+a{color:#1f3a5f}a:hover{color:#0e1f36}
+select{font:inherit;font-size:13px;height:32px;padding:0 24px 0 8px;border:1px solid #8a8a8a;border-radius:0;background:#fff;color:#1a1a1a}
 table{border-collapse:collapse;width:100%;font-size:13px}
-th,td{padding:8px 10px;text-align:right;border-bottom:1px solid #e5e7eb;font-variant-numeric:tabular-nums;white-space:nowrap}
+th,td{padding:7px 10px;text-align:right;border-bottom:1px solid #dcdcdc;font-variant-numeric:tabular-nums;white-space:nowrap}
 th:first-child,td:first-child{text-align:left}
-th{color:#4b5563;font-weight:500;background:#f9fafb}
+th{font-weight:700;color:#1a1a1a;border-bottom:1px solid #1a1a1a}
 </style>
 </helmet>
-<div style="font-family:'IBM Plex Sans JP',sans-serif;color:#111827;display:flex;flex-wrap:wrap;min-height:100vh">
+<div style="font-family:'BIZ UDPGothic',sans-serif;color:#1a1a1a;min-height:100vh;display:flex;flex-direction:column">
+<div style="border-bottom:2px solid #1a1a1a;padding:10px 20px;display:flex;flex-wrap:wrap;gap:16px;align-items:center">
+<button onClick="{{ toggleNav }}" aria-label="メニューの表示を切り替える" style="height:32px;padding:0 10px;border:1px solid #8a8a8a;border-radius:0;background:#fff;cursor:pointer;display:flex;align-items:center;gap:8px;font:inherit;font-size:13px;color:#1a1a1a">
+<svg width="14" height="10" viewBox="0 0 14 10" aria-hidden="true"><path d="M0 .5h14M0 5h14M0 9.5h14" stroke="#1a1a1a" stroke-width="1"></path></svg>メニュー</button>
+<div style="margin-right:auto;display:flex;flex-direction:column;gap:2px">
+<span style="font-size:11px;color:#5a5a5a">drtsim 閲覧　master_seed {{ meta.seeds }}・上書き なし</span>
+<span style="font-weight:700;font-size:16px">{{ viewTitle }}</span>
+</div>
+<label style="display:flex;align-items:center;gap:6px;font-size:12px">比較<select value="{{ cmp }}" onChange="{{ onCmp }}"><option value="S1">S1 自宅前</option><option value="S2">S2 乗降ポイント</option></select></label>
+<label style="display:flex;align-items:center;gap:6px;font-size:12px">住民像<select value="{{ persona }}" onChange="{{ onPersona }}"><option value="all">全体</option><option value="A">A 運転</option><option value="B">B 歩ける</option><option value="C">C 歩けない</option><option value="D">D 家族送迎</option></select></label>
+<label style="display:flex;align-items:center;gap:6px;font-size:12px">係数（円/歩）<select value="{{ coef }}" onChange="{{ onCoef }}"><option value="0.065">0.065</option><option value="0.072">0.072</option><option value="0.0044">0.0044</option><option value="0.0015">0.0015</option></select></label>
+</div>
+<div style="display:flex;flex-wrap:wrap;flex:1">
 <sc-if value="{{ navOpen }}" hint-placeholder-val="{{ true }}">
-<aside style="flex:1 1 220px;max-width:240px;background:#111827;color:#e5e7eb;padding:16px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:2px">
-<div style="font-size:13px;font-weight:600;padding:8px 10px 16px;color:#fff">drtsim 閲覧</div>
+<nav aria-label="表示の切り替え" style="flex:1 1 180px;max-width:200px;border-right:1px solid #1a1a1a;padding:16px 0;display:flex;flex-direction:column">
 <sc-for list="{{ navItems }}" as="n" hint-placeholder-count="5">
-<button onClick="{{ n.go }}" style="text-align:left;height:40px;padding:0 10px;border:none;border-radius:6px;font:inherit;font-size:13px;cursor:pointer;background:{{ n.bg }};color:{{ n.fg }}">{{ n.label }}</button>
+<button onClick="{{ n.go }}" style="text-align:left;height:40px;padding:0 20px;border:none;border-radius:0;background:{{ n.bg }};font:inherit;font-size:13px;font-weight:{{ n.fw }};color:{{ n.fg }};cursor:pointer">{{ n.label }}</button>
 </sc-for>
-<div style="margin-top:auto;padding:16px 10px 0;font-size:11px;line-height:1.7;color:#9ca3af">master_seed {{ meta.seeds }}<br>上書き なし<br>{{ meta.commit }}</div>
-</aside>
+<div style="margin-top:auto;padding:16px 20px 0;font-size:11px;line-height:1.8;color:#5a5a5a">DRT {{ meta.n_vehicles }} 台<br>R = {{ meta.R }} 件/日<br>{{ meta.commit }}</div>
+</nav>
 </sc-if>
-<div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
-<div style="background:#fff;border-bottom:1px solid #e5e7eb;padding:10px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center">
-<button onClick="{{ toggleNav }}" aria-label="メニューの表示を切り替える" style="width:40px;height:40px;border:1px solid #cfd3da;border-radius:6px;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center">
-<svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><path d="M0 1h16M0 6h16M0 11h16" stroke="#111827" stroke-width="1.5"></path></svg></button>
-<div style="font-weight:600;font-size:15px;margin-right:auto">{{ viewTitle }}</div>
-<label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#4b5563">比較<select value="{{ cmp }}" onChange="{{ onCmp }}"><option value="S1">S1 自宅前</option><option value="S2">S2 乗降ポイント</option></select></label>
-<label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#4b5563">住民像<select value="{{ persona }}" onChange="{{ onPersona }}"><option value="all">全体</option><option value="A">A 運転</option><option value="B">B 歩ける</option><option value="C">C 歩けない</option><option value="D">D 家族送迎</option></select></label>
-<label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#4b5563">係数<select value="{{ coef }}" onChange="{{ onCoef }}"><option value="0.065">0.065</option><option value="0.072">0.072</option><option value="0.0044">0.0044</option><option value="0.0015">0.0015</option></select></label>
-</div>
-<main style="padding:16px;display:flex;flex-direction:column;gap:16px">
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">
+<main style="flex:999 1 560px;min-width:0;padding:20px 24px 48px;display:flex;flex-direction:column;gap:28px">
+<sc-if value="{{ show.summary }}" hint-placeholder-val="{{ true }}">
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));border-top:1px solid #1a1a1a;border-bottom:1px solid #1a1a1a">
 <sc-for list="{{ tiles }}" as="t" hint-placeholder-count="5">
-<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:4px">
-<div style="font-size:12px;color:#4b5563">{{ t.label }}</div>
-<div style="font-size:24px;font-weight:600;font-variant-numeric:tabular-nums">{{ t.value }}</div>
-<div style="font-size:12px;color:{{ t.tone }}">{{ t.sub }}</div>
+<div style="padding:12px 14px 12px 0;display:flex;flex-direction:column;gap:4px">
+<div style="font-size:12px;color:#5a5a5a">{{ t.label }}</div>
+<div style="font-size:22px;font-weight:700;font-variant-numeric:tabular-nums">{{ t.value }}</div>
+<div style="font-size:12px;color:#5a5a5a">{{ t.sub }}</div>
 </div>
 </sc-for>
 </div>
-<div style="display:flex;flex-wrap:wrap;gap:16px">
-<section style="flex:1 1 360px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:12px">
-<h2 style="margin:0;font-size:14px;font-weight:600">閉じこもりの人の割合（住民像別）</h2>
+</sc-if>
+<sc-if value="{{ show.bars }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-wrap:wrap;gap:32px">
+<section style="flex:1 1 340px;display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0;font-size:14px;font-weight:700;padding-bottom:6px;border-bottom:1px solid #1a1a1a">閉じこもりの人の割合（住民像別）</h2>
 <sc-for list="{{ bars }}" as="b" hint-placeholder-count="4">
-<div style="display:flex;flex-direction:column;gap:4px">
-<div style="display:flex;justify-content:space-between;font-size:12px"><span>{{ b.label }}</span><span style="color:#4b5563;font-variant-numeric:tabular-nums">{{ b.s0txt }} → {{ b.xtxt }}</span></div>
-<div style="height:8px;background:#eef0f3;border-radius:2px;position:relative"><div style="position:absolute;left:0;top:0;bottom:0;width:{{ b.s0w }};background:#9ca3af;border-radius:2px"></div></div>
-<div style="height:8px;background:#eef0f3;border-radius:2px;position:relative"><div style="position:absolute;left:0;top:0;bottom:0;width:{{ b.xw }};background:#1d4ed8;border-radius:2px"></div></div>
+<div style="display:grid;grid-template-columns:96px minmax(0,1fr) 140px;gap:10px;align-items:center;font-size:12px">
+<span>{{ b.label }}</span>
+<div style="display:flex;flex-direction:column;gap:2px">
+<div style="height:6px;width:{{ b.s0w }};background:#8c8c8c"></div>
+<div style="height:6px;width:{{ b.xw }};background:{{ accent }}"></div>
+</div>
+<span style="text-align:right;font-variant-numeric:tabular-nums">{{ b.s0txt }} → {{ b.xtxt }}</span>
 </div>
 </sc-for>
-<div style="display:flex;gap:16px;font-size:11px;color:#4b5563"><span>灰 S0 現状</span><span style="color:#1d4ed8">青 {{ cmp }}</span><span>横軸は0〜{{ barMax }}</span></div>
+<div style="display:flex;gap:16px;font-size:11px;color:#5a5a5a;align-items:center"><span style="display:flex;align-items:center;gap:6px"><span style="width:14px;height:6px;background:#8c8c8c"></span>S0 現状</span><span style="display:flex;align-items:center;gap:6px"><span style="width:14px;height:6px;background:{{ accent }}"></span>{{ cmp }}</span><span>横軸 0〜{{ barMax }}</span></div>
 </section>
-<section style="flex:1 1 360px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:12px">
-<h2 style="margin:0;font-size:14px;font-weight:600">町全体の年間医療費抑制額（30回それぞれ）</h2>
-<div style="position:relative;height:64px;border-bottom:1px solid #cfd3da">
-<sc-for list="{{ dots }}" as="d" hint-placeholder-count="30"><div style="position:absolute;bottom:{{ d.y }};left:{{ d.x }};width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#1d4ed8;opacity:.75"></div></sc-for>
+<section style="flex:1 1 340px;display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0;font-size:14px;font-weight:700;padding-bottom:6px;border-bottom:1px solid #1a1a1a">町全体の年間医療費抑制額（30回それぞれ）</h2>
+<div style="position:relative;height:56px;border-bottom:1px solid #1a1a1a">
+<sc-for list="{{ ticks }}" as="d" hint-placeholder-count="30"><div style="position:absolute;bottom:0;left:{{ d.x }};width:1px;height:24px;background:{{ accent }}"></div></sc-for>
+<div style="position:absolute;bottom:0;left:{{ meanX }};width:2px;height:44px;margin-left:-1px;background:#1a1a1a"></div>
 </div>
-<div style="display:flex;justify-content:space-between;font-size:11px;color:#4b5563;font-variant-numeric:tabular-nums"><span>{{ dotMin }}</span><span>平均 {{ dotMean }}</span><span>{{ dotMax }}</span></div>
-<p style="margin:0;font-size:12px;color:#4b5563;line-height:1.7">一つの点が master_seed 一つ。係数 {{ coef }} 円/歩、{{ cmp }} − S0。</p>
+<div style="display:flex;justify-content:space-between;font-size:11px;font-variant-numeric:tabular-nums"><span>{{ dotMin }}</span><span>平均 {{ dotMean }}（太線）</span><span>{{ dotMax }}</span></div>
+<p style="margin:0;font-size:12px;color:#5a5a5a;line-height:1.7">細線1本が master_seed 1回。係数 {{ coef }} 円/歩、{{ cmp }} − S0。</p>
 </section>
 </div>
-<section style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
-<h2 style="margin:0;font-size:14px;font-weight:600">交通</h2>
-<div style="overflow-x:auto"><table><thead><tr><th>指標</th><th>S0</th><th>S1</th><th>S2</th></tr></thead>
-<tbody><sc-for list="{{ transport }}" as="r" hint-placeholder-count="7"><tr><td>{{ r.label }}</td><td>{{ r.S0 }}</td><td>{{ r.S1 }}</td><td>{{ r.S2 }}</td></tr></sc-for></tbody></table></div>
+</sc-if>
+<sc-if value="{{ show.persona }}" hint-placeholder-val="{{ false }}">
+<section style="display:flex;flex-direction:column;gap:8px">
+<h2 style="margin:0;font-size:14px;font-weight:700">住民像別（{{ cmp }} − S0）</h2>
+<div style="overflow-x:auto"><table><thead><tr><th>住民像</th><th>人数</th><th>閉じこもり S0</th><th>閉じこもり {{ cmp }}</th><th>1人あたり年間抑制額（係数0.065）</th></tr></thead>
+<tbody><sc-for list="{{ personaRows }}" as="p" hint-placeholder-count="4"><tr><td>{{ p.label }}</td><td>{{ p.n }}</td><td>{{ p.s0 }}</td><td>{{ p.x }}</td><td>{{ p.save }}</td></tr></sc-for></tbody></table></div>
 </section>
-<section style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
-<h2 style="margin:0;font-size:14px;font-weight:600">台数を変えたとき（{{ cmp }}、master_seed {{ fleetSeeds }}）</h2>
-<div style="overflow-x:auto"><table><thead><tr><th>台数</th><th>成立率</th><th>閉じこもり</th></tr></thead>
-<tbody><sc-for list="{{ fleet }}" as="f" hint-placeholder-count="9"><tr><td>{{ f.n }}</td><td>{{ f.served }}</td><td>{{ f.closed }}</td></tr></sc-for></tbody></table></div>
+</sc-if>
+<sc-if value="{{ show.transport }}" hint-placeholder-val="{{ true }}">
+<section style="display:flex;flex-direction:column;gap:8px">
+<h2 style="margin:0;font-size:14px;font-weight:700">交通</h2>
+<div style="overflow-x:auto"><table><thead><tr><th>指標（30回の平均）</th><th>S0</th><th>S1</th><th>S2</th></tr></thead>
+<tbody><sc-for list="{{ transport }}" as="r" hint-placeholder-count="8"><tr><td>{{ r.label }}</td><td>{{ r.S0 }}</td><td>{{ r.S1 }}</td><td>{{ r.S2 }}</td></tr></sc-for></tbody></table></div>
 </section>
+</sc-if>
+<sc-if value="{{ show.fleet }}" hint-placeholder-val="{{ true }}">
+<section style="display:flex;flex-direction:column;gap:8px">
+<h2 style="margin:0;font-size:14px;font-weight:700">台数を変えたとき（{{ cmp }}、master_seed {{ fleetSeeds }}）</h2>
+<div style="overflow-x:auto"><table><thead><tr><th>台数</th><th>予約の成立率</th><th>閉じこもり</th></tr></thead>
+<tbody><sc-for list="{{ fleet }}" as="f" hint-placeholder-count="9"><tr><td style="font-weight:{{ f.fw }}">{{ f.n }}</td><td>{{ f.served }}</td><td>{{ f.closed }}</td></tr></sc-for></tbody></table></div>
+</section>
+</sc-if>
+<sc-if value="{{ show.params }}" hint-placeholder-val="{{ false }}">
+<section style="display:flex;flex-direction:column;gap:8px">
+<h2 style="margin:0;font-size:14px;font-weight:700">前提にした値と出典</h2>
+<div style="overflow-x:auto"><table><thead><tr><th>項目</th><th>値</th><th style="text-align:left">出典</th><th>状態</th></tr></thead>
+<tbody><sc-for list="{{ params }}" as="q" hint-placeholder-count="8"><tr><td>{{ q.label }}</td><td>{{ q.value }}</td><td style="text-align:left;white-space:normal;min-width:280px;color:#3a3a3a">{{ q.source }}</td><td>{{ q.status }}</td></tr></sc-for></tbody></table></div>
+</section>
+</sc-if>
 </main>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":1500}}'>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#1f3a5f","options":["#1f3a5f","#b5532f","#3d5a3d"]},"$preview":{"width":1360,"height":1300}}'>
 const DATA = __DATA__;
 const PL = {A:"A 運転",B:"B 歩ける",C:"C 歩けない",D:"D 家族送迎"};
 const pct = (v) => (v * 100).toFixed(2) + "%";
 const man = (v) => Math.round(v / 1e4).toLocaleString("ja-JP") + "万円";
-const VIEWS = ["概要", "住民像", "交通", "台数", "パラメータ"];
+const VIEWS = [
+  { id: "overview", label: "概要", show: ["summary", "bars", "transport"] },
+  { id: "persona", label: "住民像", show: ["summary", "bars", "persona"] },
+  { id: "transport", label: "交通", show: ["transport"] },
+  { id: "fleet", label: "台数", show: ["fleet"] },
+  { id: "params", label: "前提と出典", show: ["params"] },
+];
 class Component extends DCLogic {
-  constructor(p) { super(p); this.state = { cmp: "S1", persona: "all", coef: "0.065", navOpen: true, view: "概要" }; }
+  constructor(p) { super(p); this.state = { cmp: "S1", persona: "all", coef: "0.065", navOpen: true, view: "overview" }; }
   renderVals() {
     const { cmp, persona, coef, navOpen, view } = this.state;
+    const accent = this.props.accent ?? "#1f3a5f";
+    const V = VIEWS.find((v) => v.id === view);
+    const show = Object.fromEntries(["summary", "bars", "persona", "transport", "fleet", "params"].map((k) => [k, V.show.includes(k)]));
     const s0 = DATA.sc.S0, x = DATA.sc[cmp];
     const key = persona === "all" ? "closed" : "closed_" + persona;
     const save = persona === "all" ? x.save_pp[coef][0] : (coef === "0.065" ? x.save_persona[persona][0] : null);
     const tiles = [
-      { label: "閉じこもり S0 → " + cmp, value: pct(s0[key][0]) + " → " + pct(x[key][0]), sub: ((x[key][0] - s0[key][0]) * 100).toFixed(2) + "pt", tone: "#1d4ed8" },
-      { label: "抜け出した／なった（人）", value: Math.round(x.exited[0]) + " / " + Math.round(x.entered[0]), sub: "全体・30回平均", tone: "#4b5563" },
-      { label: "1人あたり年間抑制額", value: save === null ? "—" : Math.round(save).toLocaleString("ja-JP") + "円", sub: save === null ? "住民像別は係数0.065のみ" : "係数 " + coef, tone: "#4b5563" },
-      { label: "DRT 成立率", value: pct(x.served[0]), sub: "平均待ち " + x.wait[0].toFixed(1) + "分", tone: "#4b5563" },
-      { label: "DRT の台数", value: DATA.meta.n_vehicles + "台", sub: "R = " + DATA.meta.R + " 件/日", tone: "#4b5563" },
+      { label: "閉じこもり S0 → " + cmp, value: pct(s0[key][0]) + " → " + pct(x[key][0]), sub: "差 " + ((x[key][0] - s0[key][0]) * 100).toFixed(2) + "pt" },
+      { label: "抜け出した人／なった人", value: x.exited[0].toFixed(1) + " / " + x.entered[0].toFixed(1), sub: "全体、30回の平均（人）" },
+      { label: "1人あたり年間抑制額", value: save === null ? "—" : Math.round(save).toLocaleString("ja-JP") + "円", sub: save === null ? "住民像別は係数0.065のみ" : "係数 " + coef },
+      { label: "DRT 予約の成立率", value: pct(x.served[0]).replace(/(\.\d)\d%/, "$1%"), sub: "平均待ち " + x.wait[0].toFixed(1) + "分" },
+      { label: "DRT の台数", value: DATA.meta.n_vehicles + "台", sub: "R = " + DATA.meta.R + " 件/日" },
     ];
     const vals = ["A", "B", "C", "D"].flatMap((g) => [s0["closed_" + g][0], x["closed_" + g][0]]);
-    const mx = Math.max(0.05, ...vals) * 1.1;
+    const mx = Math.max(0.0005, ...vals) * 1.1;
     const bars = ["A", "B", "C", "D"].map((g) => ({ label: PL[g], s0txt: pct(s0["closed_" + g][0]), xtxt: pct(x["closed_" + g][0]),
-      s0w: (s0["closed_" + g][0] / mx * 100) + "%", xw: (x["closed_" + g][0] / mx * 100) + "%" }));
+      s0w: Math.max(0.5, s0["closed_" + g][0] / mx * 100) + "%", xw: Math.max(0.5, x["closed_" + g][0] / mx * 100) + "%" }));
     const arr = DATA.seedTown[cmp][coef];
     const lo = Math.min(...arr), hi = Math.max(...arr), span = hi - lo || 1;
-    const seen = {};
-    const dots = arr.map((v) => { const b = Math.round((v - lo) / span * 40); seen[b] = (seen[b] || 0) + 1; return { x: (v - lo) / span * 96 + 2 + "%", y: (seen[b] - 1) * 10 + 4 + "px" }; });
-    const fleet = DATA.fleet.filter((f) => f.scenario === cmp).map((f) => ({ n: f.n + "台" + (f.base ? "（基本）" : ""), served: pct(f.served), closed: pct(f.closed) }));
+    const mean = arr.reduce((a, b) => a + b, 0) / arr.length;
+    const ticks = arr.map((v) => ({ x: (v - lo) / span * 96 + 2 + "%" }));
+    const personaRows = ["A", "B", "C", "D"].map((g) => ({ label: PL[g], n: Math.round(DATA.personaN[g]).toLocaleString("ja-JP"),
+      s0: pct(s0["closed_" + g][0]), x: pct(x["closed_" + g][0]), save: Math.round(x.save_persona[g][0]).toLocaleString("ja-JP") + "円" }));
+    const fleet = DATA.fleet.filter((f) => f.scenario === cmp).map((f) => ({ n: f.n + "台" + (f.base ? "（基本）" : ""), fw: f.base ? 700 : 400, served: (f.served * 100).toFixed(1) + "%", closed: pct(f.closed) }));
     return {
-      cmp, persona, coef, navOpen, meta: DATA.meta, tiles, bars, barMax: pct(mx), dots, fleet, fleetSeeds: DATA.meta.fleetSeeds,
-      dotMin: man(lo), dotMax: man(hi), dotMean: man(arr.reduce((a, b) => a + b, 0) / arr.length),
-      transport: DATA.transport, viewTitle: view,
-      navItems: VIEWS.map((v) => ({ label: v, bg: v === view ? "#374151" : "transparent", fg: v === view ? "#fff" : "#d1d5db", go: () => this.setState({ view: v }) })),
+      cmp, persona, coef, navOpen, accent, show, meta: DATA.meta, tiles, bars, barMax: pct(mx), ticks, meanX: (mean - lo) / span * 96 + 2 + "%",
+      dotMin: man(lo), dotMax: man(hi), dotMean: man(mean), personaRows, fleet, fleetSeeds: DATA.meta.fleetSeeds,
+      transport: DATA.transport, params: DATA.params, viewTitle: V.label,
+      navItems: VIEWS.map((v) => ({ label: v.label, bg: v.id === view ? "#ececec" : "#fff", fw: v.id === view ? 700 : 400, fg: "#1a1a1a", go: () => this.setState({ view: v.id }) })),
       toggleNav: () => this.setState({ navOpen: !navOpen }),
       onCmp: (e) => this.setState({ cmp: e.target.value }),
       onPersona: (e) => this.setState({ persona: e.target.value }),
